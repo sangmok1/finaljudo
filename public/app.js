@@ -5,13 +5,15 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
-  const url = u => { u = String(u || '').trim(); return /^(https?:\/\/|\/uploads\/)/i.test(u) ? u : ''; };
+  // GitHub Pages 데모처럼 하위 경로에서 열 때: window.__BASE__ = '/저장소이름'
+  const BASE = String(window.__BASE__ || '').replace(/\/$/, '');
+  const url = u => { u = String(u || '').trim(); return /^(https?:\/\/|\/uploads\/|data:image\/)/i.test(u) ? u : ''; };
   const telOf = p => String(p || '').replace(/[^\d+]/g, '');
   const has = a => Array.isArray(a) && a.length > 0;
   const getP = p => p.split('.').reduce((o, k) => o == null ? o : o[k], C);
   // 아이콘: 라인 아이콘 이름이면 SVG, 아니면 이모지/글자로 표시
   // 아이콘 값: 라인 아이콘 이름 / 이모지·글자 / 직접 올린 이미지 주소
-  const isImg = v => /^(\/uploads\/|https?:\/\/)/.test(String(v || ''));
+  const isImg = v => /^(\/uploads\/|https?:\/\/|data:image\/)/.test(String(v || ''));
   const icon = n => isImg(n) ? `<img class="ic img" src="${esc(n)}" alt="" aria-hidden="true">`
     : n && !IC[n] ? `<span class="ic emo" aria-hidden="true">${esc(n)}</span>`
     : `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true">${(IC[n] || IC.dojo || ['', ''])[1]}</svg>`;
@@ -60,19 +62,19 @@
   }
   const visSub = m => m.sub.filter(s => EDIT || !s[2]);
   const visMenu = () => MENU.filter(m => EDIT || !m.hide);
-  const href = (m, s) => '/' + m.id + (s ? '/' + s[0] : '');
+  const href = (m, s) => BASE + '/' + m.id + (s ? '/' + s[0] : '');
   const hrefTop = m => href(m, visSub(m)[0] || m.sub[0]);
-  const segs = location.pathname.split('/').filter(Boolean);
+  const segs = location.pathname.slice(BASE.length).split('/').filter(Boolean);
   let MENU = [], TOP = null, SUB = null;
   function route() {
     MENU = buildMenu();
     TOP = MENU.find(m => m.id === segs[0]) || null;
     SUB = TOP && TOP.sub.length ? (TOP.sub.find(s => s[0] === segs[1]) || visSub(TOP)[0] || TOP.sub[0]) : null;
   }
-  const L = {
+  const L = Object.fromEntries(Object.entries({
     profile: '/introduction/profile', location: '/introduction/location', program: '/lesson/program',
     timetable: '/lesson/timetable', contact: '/contact', notice: '/board/notice', gallery: '/board/gallery'
-  };
+  }).map(([k, v]) => [k, BASE + v]));
 
   // ---------- 공용 블록 ----------
   function hero() {
@@ -256,7 +258,7 @@
     const bg = url(S.subImage);
     const bgAttr = EDIT ? ` data-img="site.subImage" data-size="1920×600 (아주 넓은 가로)" data-max="2000" data-noclick="1"` : '';
     return `<section class="sub-hero"${bgAttr}${bg ? ` style="background-image:linear-gradient(rgba(8,18,48,.72),rgba(8,18,48,.72)),url('${esc(bg)}')"` : ''}>
-        <div class="wrap"><p class="eyebrow light">${esc(TOP.en)}</p><h1>${esc(TOP.label)}</h1><p class="crumb"><a href="/">HOME</a> › ${esc(TOP.label)}${SUB ? ' › ' + esc(SUB[1]) : ''}</p></div>
+        <div class="wrap"><p class="eyebrow light">${esc(TOP.en)}</p><h1>${esc(TOP.label)}</h1><p class="crumb"><a href="${BASE}/">HOME</a> › ${esc(TOP.label)}${SUB ? ' › ' + esc(SUB[1]) : ''}</p></div>
         <span class="sub-hero-bg" aria-hidden="true">${esc(TOP.en)}</span>
         <div class="badge sub-badge" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><path id="ring" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath href="#ring" textLength="486" lengthAdjust="spacing">${esc(`${NM()} · ${TOP.en} · ${NM()} · ${TOP.en} · `.toUpperCase())}</textPath></text></svg><span class="badge-c">${MARK()}</span></div></section>
       ${visSub(TOP).length ? `<nav class="sub-tabs" aria-label="${esc(TOP.label)} 하위 메뉴"><div class="wrap">${visSub(TOP).map(s => `<a href="${href(TOP, s)}" class="${s === SUB ? 'on' : ''}${EDIT && s[2] ? ' ed-hidden' : ''}">${esc(s[1])}</a>`).join('')}</div></nav>` : ''}
@@ -266,11 +268,12 @@
   // ---------- header / footer ----------
   function header() {
     $('#logoText').textContent = NM();
+    $('.logo').href = BASE + '/';
     $('.logo .mk').innerHTML = MARK();
     $('#nav').innerHTML = visMenu().map(m => `<div class="nv${m === TOP ? ' on' : ''}${EDIT && m.hide ? ' ed-hidden' : ''}"><a href="${hrefTop(m)}">${esc(m.label)}</a>
       ${visSub(m).length ? `<div class="dd">${visSub(m).map(s => `<a href="${href(m, s)}" class="${s === SUB ? 'on' : ''}${EDIT && s[2] ? ' ed-hidden' : ''}">${esc(s[1])}</a>`).join('')}</div>` : ''}</div>`).join('')
       + (EDIT ? '<div class="nv ed-menu-btn"><button type="button" data-menu-edit>✏️ 메뉴 수정</button></div>' : '');
-    $('#drawerNav').innerHTML = `<a class="dt" href="/">홈</a>` + visMenu().map(m => `<div class="dg"><a class="dt${m === TOP ? ' on' : ''}" href="${hrefTop(m)}">${esc(m.label)}</a>
+    $('#drawerNav').innerHTML = `<a class="dt" href="${BASE}/">홈</a>` + visMenu().map(m => `<div class="dg"><a class="dt${m === TOP ? ' on' : ''}" href="${hrefTop(m)}">${esc(m.label)}</a>
       ${visSub(m).length ? `<div class="ds">${visSub(m).map(s => `<a href="${href(m, s)}" class="${s === SUB ? 'on' : ''}">${esc(s[1])}</a>`).join('')}</div>` : ''}</div>`).join('');
     $('#drawerLinks').innerHTML = [[url(S.instagram), '인스타그램'], [url(S.blog), '블로그'], [telOf(S.phone) && 'tel:' + telOf(S.phone), '전화하기']]
       .filter(x => x[0]).map(x => `<a class="chip" href="${esc(x[0])}" ${x[0].startsWith('http') ? ext : ''}>${x[1]}</a>`).join('');
@@ -343,9 +346,9 @@
     const el = e.target.closest('.badge, .ft-logo'); if (!el) return;
     const now = Date.now(); eggN = now - eggT < 700 ? eggN + 1 : 1; eggT = now;
     el.classList.remove('egg'); void el.offsetWidth; el.classList.add('egg');
-    if (eggN >= 4) { eggN = 0; location.href = '/admin'; return; }
+    if (eggN >= 4) { eggN = 0; location.href = BASE + '/admin'; return; }
     // 푸터 로고 한 번만 누르면 메인으로 (연속 클릭이면 이스터에그 대기)
-    if (el.classList.contains('ft-logo') && eggN === 1) setTimeout(() => { if (eggN === 1 && Date.now() - eggT >= 600) location.pathname === '/' ? scrollTo({ top: 0, behavior: 'smooth' }) : (location.href = '/'); }, 650);
+    if (el.classList.contains('ft-logo') && eggN === 1) setTimeout(() => { if (eggN === 1 && Date.now() - eggT >= 600) location.pathname === BASE + '/' ? scrollTo({ top: 0, behavior: 'smooth' }) : (location.href = BASE + '/'); }, 650);
   });
 
   // ---------- interactions ----------
@@ -438,8 +441,8 @@
   if (wasAdmin) {
     fetch('/api/admin/content', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : Promise.reject()).then(fresh => {
       const v = (document.querySelector('script[src*="app.js"]').src.split('?v=')[1] || '');
-      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/edit.css?v=' + v; document.head.appendChild(css);
-      const js = document.createElement('script'); js.src = '/edit.js?v=' + v; js.onload = () => window.FJ_EDIT.start(fresh); document.body.appendChild(js);
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = BASE + '/edit.css?v=' + v; document.head.appendChild(css);
+      const js = document.createElement('script'); js.src = BASE + '/edit.js?v=' + v; js.onload = () => window.FJ_EDIT.start(fresh); document.body.appendChild(js);
     }).catch(() => { try { localStorage.removeItem('fj_admin'); } catch (_) {} showPopup(); });
   } else showPopup();
 

@@ -7,6 +7,7 @@
   const ICONS = window.ICONS || {};
   const ICON_OPTS = Object.keys(ICONS).map(k => [k, ICONS[k][0]]);
   const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+  const BASE = String(window.__BASE__ || '').replace(/\/$/, '');
   const app = $('#app');
   let C = null, INQ = [], dirty = false, tab = 'dash', inqFilter = 'new';
 
@@ -123,7 +124,7 @@
           <button class="stat" data-tab="programs"><small>프로그램</small><b>${C.programs.length}</b></button>
         </div>
         <div class="panel"><h2>사이트 완성도 ${done}/${todo.length}</h2><ul class="todo">${todo.map(t => `<li class="${t[0] ? 'ok' : ''}"><span>${t[0] ? '✓' : '○'} ${t[1]}</span>${t[0] ? '' : `<button class="btn line sm" data-tab="${t[2]}">바로가기</button>`}</li>`).join('')}</ul></div>
-        <div class="panel"><h2>빠른 작업</h2><div class="row"><button class="btn" data-act="quick-notice">+ 공지 쓰기</button><button class="btn line" data-tab="gallery">+ 사진 올리기</button><a class="btn line" href="/" target="_blank">사이트 보기 ↗</a></div></div>`;
+        <div class="panel"><h2>빠른 작업</h2><div class="row"><button class="btn" data-act="quick-notice">+ 공지 쓰기</button><button class="btn line" data-tab="gallery">+ 사진 올리기</button><a class="btn line" href="${BASE}/" target="_blank">사이트 보기 ↗</a></div></div>`;
     },
     site() {
       return title('기본 정보', '연락처, 주소, 운영 시간, SNS 링크 등. 비워두면 사이트에서 해당 항목이 숨겨집니다.') + `
@@ -206,7 +207,7 @@
     },
     settings() {
       return title('설정 · 백업', '') + `
-        <div class="panel"><h2>백업</h2><p class="desc">사이트 내용 전체(사진 주소 포함)를 파일로 내려받습니다. 큰 수정 전에 받아두세요.</p><a class="btn line" href="/api/admin/backup">백업 파일 받기</a></div>
+        <div class="panel"><h2>백업</h2><p class="desc">사이트 내용 전체(사진 주소 포함)를 파일로 내려받습니다. 큰 수정 전에 받아두세요.</p><a class="btn line" href="${BASE}/api/admin/backup">백업 파일 받기</a></div>
         <div class="panel"><h2>사용하지 않는 사진 정리</h2><p class="desc">삭제했거나 교체한 사진 파일을 서버에서 지워 용량을 줄입니다. (저장된 내용 기준, 1시간 이내 올린 파일은 보존)</p><button class="btn line" data-act="cleanup">정리하기</button></div>
         <div class="panel"><h2>비밀번호</h2><p class="desc">관리자 비밀번호는 서버 환경변수 <code>ADMIN_PASSWORD</code> 로 바꿉니다. 로그인은 12시간 유지됩니다.</p><button class="btn danger" data-act="logout">로그아웃</button></div>`;
     }
@@ -215,9 +216,9 @@
   // ---------- render ----------
   function render() {
     const y = $('.main') ? window.scrollY : 0;
-    app.innerHTML = `<div class="shell"><aside class="side"><a class="brand" href="/" title="사이트 메인으로">${esc(C.site.name || '유도관')}<small>관리자 · 누르면 메인으로</small></a>
+    app.innerHTML = `<div class="shell"><aside class="side"><a class="brand" href="${BASE}/" title="사이트 메인으로">${esc(C.site.name || '유도관')}<small>관리자 · 누르면 메인으로</small></a>
       <nav>${TABS.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}${k === 'inq' && newCount() ? `<span class="cnt">${newCount()}</span>` : ''}</button>`).join('')}</nav>
-      <div class="bottom"><a href="/">✏️ 사이트 화면에서 편집하기</a><button data-act="logout">로그아웃</button></div></aside>
+      <div class="bottom"><a href="${BASE}/">✏️ 사이트 화면에서 편집하기</a><button data-act="logout">로그아웃</button></div></aside>
       <main class="main"><div class="mtop"><button class="btn line sm" data-act="nav">☰</button><b>${esc((TABS.find(t => t[0] === tab) || [])[1])}</b></div>${PAGES[tab]()}</main></div>
       <div class="savebar${dirty ? ' show' : ''}"><span>저장하지 않은 변경사항이 있어요</span><button class="btn" data-act="save">저장</button></div>
       <input type="file" id="filePick" accept="image/*" hidden><input type="file" id="galPick" accept="image/*" multiple hidden>`;
@@ -338,7 +339,7 @@
   // ---------- login / boot ----------
   function showLogin() {
     C = null;
-    app.innerHTML = `<div class="login"><form id="lf"><h1>관리자 로그인</h1><p>도장 홈페이지 관리</p>
+    app.innerHTML = `<div class="login"><form id="lf"><h1>관리자 로그인</h1><p>도장 홈페이지 관리</p>${window.__DEMO_PW__ ? `<p class="demo-pw">🧪 테스트용 비밀번호: <b>${esc(window.__DEMO_PW__)}</b></p>` : ''}
       <div class="fld"><label>비밀번호</label><input type="password" name="pw" autocomplete="current-password" autofocus required></div>
       <button class="btn">로그인</button></form></div>`;
     $('#lf').onsubmit = async e => {
@@ -346,7 +347,7 @@
       try {
         await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: e.target.pw.value }) });
         try { localStorage.setItem('fj_admin', '1'); } catch (_) {}
-        if (location.hash !== '#panel') return location.href = '/';   // 로그인하면 실제 사이트 화면에서 바로 편집
+        if (location.hash !== '#panel') return location.href = BASE + '/';   // 로그인하면 실제 사이트 화면에서 바로 편집
         boot();
       }
       catch (err) { toast(err.message, true); }
@@ -356,7 +357,7 @@
     try {
       await api('/api/admin/status');
       try { localStorage.setItem('fj_admin', '1'); } catch (_) {}
-      if (location.hash !== '#panel') { location.href = '/'; return; }   // 이미 로그인 상태면 사이트 편집 화면으로
+      if (location.hash !== '#panel') { location.href = BASE + '/'; return; }   // 이미 로그인 상태면 사이트 편집 화면으로
       [C, INQ] = await Promise.all([api('/api/admin/content'), api('/api/admin/inquiries')]);
       ['values', 'programs', 'notices', 'gallery', 'reviews', 'flow', 'steps', 'faqs'].forEach(k => { if (!Array.isArray(C[k])) C[k] = []; });
       C.site = C.site || {}; C.coach = C.coach || {}; C.timetable = C.timetable || { days: [], slots: [] };

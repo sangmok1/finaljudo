@@ -12,7 +12,8 @@
   const EMOJIS = ['🥋', '🥇', '🏆', '🏅', '💪', '🔥', '⭐', '✨', '👊', '🙇', '🧒', '👨‍👩‍👧', '🧑‍🎓', '🛡️', '🎯', '⏰', '📍', '📞', '💬', '❤️', '🤝', '🧘', '🏃', '⚡', '🌱', '📅', '✅', '👍', '😊', '柔'];
   let C, dirty = false, preview = false, status = { live: false, newInquiries: 0 };
 
-  const isImg = v => /^(\/uploads\/|https?:\/\/)/.test(String(v || ''));
+  const BASE = String(window.__BASE__ || '').replace(/\/$/, '');
+  const isImg = v => /^(\/uploads\/|https?:\/\/|data:image\/)/.test(String(v || ''));
   const getP = p => p.split('.').reduce((o, k) => o == null ? o : o[k], C);
   const setP = (p, v) => { const ks = p.split('.'), last = ks.pop(); const o = ks.reduce((o, k) => (o[k] == null ? (o[k] = {}) : o[k]), C); o[last] = v; };
 
@@ -68,7 +69,7 @@
         <button data-tb="preview">${preview ? '✏️ 편집으로 돌아가기' : '👁 미리보기'}</button>
         <button data-tb="info">⚙️ 기본 정보</button>
         <button data-tb="menu">🧭 메뉴</button>
-        <a href="/admin#panel">📋 상담함${status.newInquiries ? ` <b>${status.newInquiries}</b>` : ''}</a>
+        <a href="${BASE}/admin#panel">📋 상담함${status.newInquiries ? ` <b>${status.newInquiries}</b>` : ''}</a>
         <button data-tb="help">❔ 사용법</button>
         ${dirty ? '<button data-tb="discard">↩ 되돌리기</button>' : ''}
         <button data-tb="save" class="primary" ${dirty ? '' : 'disabled'}>💾 ${status.live ? '전체 저장 · 배포' : '전체 저장'}</button>
