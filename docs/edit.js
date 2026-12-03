@@ -63,7 +63,7 @@
   function bar() {
     let el = $('#edBar');
     if (!el) { el = document.createElement('div'); el.id = 'edBar'; document.body.prepend(el); }
-    el.innerHTML = `<span class="ed-mode">🛠 관리자 모드</span>
+    el.innerHTML = `<span class="ed-mode">🛠 관리자<span class="ed-long"> 모드</span></span>
       <span class="ed-status ${dirty ? 'warn' : ''}">${dirty ? '● 저장 안 된 변경사항 있음' : '✓ 모두 저장됨'}</span>
       <div class="ed-tools">
         <button data-tb="preview">${preview ? '✏️ 편집으로 돌아가기' : '👁 미리보기'}</button>

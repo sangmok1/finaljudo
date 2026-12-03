@@ -150,3 +150,16 @@ span[data-e]>.ed-pen{height:22px;min-width:22px;padding:0 4px;font-size:11px;lin
 span[data-e]:hover>.ed-pen{transform:translateY(-50%) scale(1.08)}
 #ft>.wrap>.ed-pen{top:14px;right:auto;left:320px}
 .ed-mrow input.wide{flex:1.6}
+/* 모바일 관리자 바: 가로로 밀어서 보고, 저장 버튼은 항상 오른쪽에 보이게 */
+@media(max-width:720px){
+  #edBar{padding:0 8px;gap:6px}
+  #edBar .ed-long{display:none}
+  #edBar .ed-mode{padding:6px 9px}
+  #edBar .ed-tools{margin-left:0}
+  #edBar .primary{position:sticky;right:0;z-index:1;box-shadow:-14px 0 12px #15181f}
+  #edBar .ghost{order:-1}
+  .ed-box{padding:20px 16px 14px;max-height:92vh}
+}
+@media(max-width:720px){#edBar .primary:disabled{background:#3a3f4a;color:rgba(255,255,255,.6)}}
+/* 아이폰에서 입력칸 누를 때 화면 확대 방지 */
+@media(max-width:720px){input,select,textarea{font-size:16px!important}}

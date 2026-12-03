@@ -439,3 +439,12 @@ img.ic.img{object-fit:contain;stroke:none;display:block}
 .hero-photo .mk-img{width:58%;height:58%;opacity:.9}
 
 #ft dl>.ft-h{display:grid;grid-template-columns:subgrid;grid-column:1/-1}
+/* 모바일: 서브 배지는 배너 위쪽 오른편에 작게, 첫 화면 글자 링은 아치 뒤로 */
+@media(max-width:700px){
+  .sub-badge{top:76px;bottom:auto;right:12px;width:70px;height:70px}
+  .sub-badge .badge-c{width:30px;height:30px;font-size:15px}
+  .hero-ring{top:auto;bottom:-120px;transform:none;opacity:.05}
+}
+.drawer-x{position:absolute;top:18px;right:18px;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft,#f4f6fb);font-size:18px;color:var(--navy);cursor:pointer}
+/* 아이폰에서 입력칸 누를 때 화면 확대 방지 */
+@media(max-width:720px){input,select,textarea{font-size:16px!important}}

@@ -363,7 +363,7 @@
 
   const setMenu = open => { document.body.classList.toggle('menu-open', open); $('#menuBtn').setAttribute('aria-expanded', open); $('#drawer').setAttribute('aria-hidden', !open); };
   $('#menuBtn').onclick = () => setMenu(!document.body.classList.contains('menu-open'));
-  $('#drawer').addEventListener('click', e => { if (e.target.id === 'drawer' || e.target.closest('a')) setMenu(false); });
+  $('#drawer').addEventListener('click', e => { if (e.target.id === 'drawer' || e.target.closest('a, .drawer-x')) setMenu(false); });
 
   const modal = $('#modal');
   let onKey = null;

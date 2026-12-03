@@ -96,6 +96,9 @@
       try { sessionStorage.removeItem('fj_draft'); } catch (_) {}
       location.href = BASE + '/';
     };
+    const st = document.createElement('style');
+    st.textContent = '@media(max-width:720px){#demoTag{bottom:calc(76px + env(safe-area-inset-bottom))!important;left:8px!important;padding:6px 8px!important}#demoTag small{display:none}}';
+    document.head.appendChild(st);
     document.body.appendChild(el);
   });
 })();
