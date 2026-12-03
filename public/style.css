@@ -448,3 +448,5 @@ img.ic.img{object-fit:contain;stroke:none;display:block}
 .drawer-x{position:absolute;top:18px;right:18px;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft,#f4f6fb);font-size:18px;color:var(--navy);cursor:pointer}
 /* 아이폰에서 입력칸 누를 때 화면 확대 방지 */
 @media(max-width:720px){input,select,textarea{font-size:16px!important}}
+/* 휴대폰: 첫 화면 가운데 큰 柔 아치는 숨김 */
+@media(max-width:720px){.hero-vis,.hero-ring{display:none}.hero{min-height:auto;padding-bottom:56px}}
