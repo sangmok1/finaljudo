@@ -464,3 +464,14 @@ img.ic.img{object-fit:contain;stroke:none;display:block}
 .body.html th{background:#f4f6fb}
 .body.html blockquote{border-left:3px solid var(--navy);padding-left:12px;color:#555}
 .body.html hr{border:0;border-top:1px solid var(--line)}
+
+/* 공지 창 크게 + HTML 내용이 창 밖으로 잘리지 않게 */
+.m-box.notice{max-width:760px;max-height:90vh;max-height:90dvh}
+.m-box.notice.wide{max-width:min(1000px,100%)}
+.body.html *{max-width:100%;box-sizing:border-box}
+.body.html img,.body.html video{height:auto!important}
+.body.html table{display:block;overflow-x:auto;width:max-content;max-width:100%}
+.body.html pre{white-space:pre-wrap}
+@media(max-width:720px){.m-box.notice{padding:28px 18px;max-height:92dvh}}
+/* 긴 공지를 내려도 닫기 버튼은 계속 보이게 */
+.m-box.notice .m-x{position:sticky;top:0;float:right;margin:-20px -16px 0 8px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);z-index:2}

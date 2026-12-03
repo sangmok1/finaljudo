@@ -413,7 +413,7 @@
     return root.innerHTML;
   }
   const noticeBody = x => x.format === 'html' ? `<div class="body html">${cleanHtml(x.body)}</div>` : `<div class="body">${esc(x.body)}</div>`;
-  const noticeHtml = (x, popup) => `<div class="m-box"><button class="m-x" data-close aria-label="닫기">✕</button><h3>${esc(x.title)}</h3><time>${esc(fmtDate(x.date))}</time>${noticeBody(x)}
+  const noticeHtml = (x, popup) => `<div class="m-box notice${x.format === 'html' ? ' wide' : ''}"><button class="m-x" data-close aria-label="닫기">✕</button><h3>${esc(x.title)}</h3><time>${esc(fmtDate(x.date))}</time>${noticeBody(x)}
     ${popup ? `<div class="m-foot"><button data-hide-today="${esc(x.id)}">오늘 하루 보지 않기</button><button data-close>닫기</button></div>` : ''}</div>`;
   const findNotice = id => (C.notices || []).find(v => String(v.id) === String(id));
 
