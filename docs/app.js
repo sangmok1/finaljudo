@@ -387,7 +387,33 @@
     im.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
     im.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) lightbox(i + (dx < 0 ? 1 : -1)); sx = null; });
   }
-  const noticeHtml = (x, popup) => `<div class="m-box"><button class="m-x" data-close aria-label="닫기">✕</button><h3>${esc(x.title)}</h3><time>${esc(fmtDate(x.date))}</time><div class="body">${esc(x.body)}</div>
+  // 공지 HTML: 허용한 태그·속성만 남기고 스크립트·이벤트·위험한 주소는 제거
+  const OK_TAGS = new Set('a b strong i em u s br p div span h1 h2 h3 h4 h5 h6 ul ol li blockquote img table thead tbody tfoot tr th td hr small mark sub sup figure figcaption code pre caption center font'.split(' '));
+  const DROP_TAGS = new Set('script style iframe object embed form input button textarea select link meta base svg math frame frameset noscript template'.split(' '));
+  const OK_ATTR = { a: ['href', 'target', 'title'], img: ['src', 'alt', 'width', 'height', 'title'], td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'], font: ['color', 'size'] };
+  const safeUrl = (u, img) => /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(u.trim()) || (img && /^data:image\/(png|jpe?g|gif|webp);/i.test(u.trim()));
+  function cleanHtml(html) {
+    const root = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html').body.firstChild;
+    (function walk(el) {
+      [...el.children].forEach(c => {
+        const t = c.tagName.toLowerCase();
+        if (DROP_TAGS.has(t)) return c.remove();
+        if (!OK_TAGS.has(t)) { walk(c); c.replaceWith(...c.childNodes); return; }
+        [...c.attributes].forEach(a => {
+          const n = a.name.toLowerCase(), v = a.value;
+          const ok = (OK_ATTR[t] || []).includes(n) || n === 'class' || n === 'align'
+            || (n === 'style' && !/url\s*\(|expression|javascript:|position\s*:\s*(fixed|absolute|sticky)|z-index/i.test(v));
+          if (!ok || ((n === 'href' || n === 'src') && !safeUrl(v, t === 'img'))) c.removeAttribute(a.name);
+        });
+        if (t === 'a' && /^https?:/i.test(c.getAttribute('href') || '')) { c.setAttribute('target', '_blank'); c.setAttribute('rel', 'noopener noreferrer'); }
+        if (t === 'img') c.setAttribute('loading', 'lazy');
+        walk(c);
+      });
+    })(root);
+    return root.innerHTML;
+  }
+  const noticeBody = x => x.format === 'html' ? `<div class="body html">${cleanHtml(x.body)}</div>` : `<div class="body">${esc(x.body)}</div>`;
+  const noticeHtml = (x, popup) => `<div class="m-box"><button class="m-x" data-close aria-label="닫기">✕</button><h3>${esc(x.title)}</h3><time>${esc(fmtDate(x.date))}</time>${noticeBody(x)}
     ${popup ? `<div class="m-foot"><button data-hide-today="${esc(x.id)}">오늘 하루 보지 않기</button><button data-close>닫기</button></div>` : ''}</div>`;
   const findNotice = id => (C.notices || []).find(v => String(v.id) === String(id));
 
@@ -437,7 +463,7 @@
     setData(d) { C = d; },
     setEdit(v) { EDIT = !!v; },
     get edit() { return EDIT; },
-    render, esc, url, getP, menuDef: MENU_DEF, menu: () => buildMenu()
+    render, esc, url, getP, cleanHtml, menuDef: MENU_DEF, menu: () => buildMenu()
   };
   if (wasAdmin) {
     fetch('/api/admin/content', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : Promise.reject()).then(fresh => {

@@ -450,3 +450,17 @@ img.ic.img{object-fit:contain;stroke:none;display:block}
 @media(max-width:720px){input,select,textarea{font-size:16px!important}}
 /* 휴대폰: 첫 화면 가운데 큰 柔 아치는 숨김 */
 @media(max-width:720px){.hero-vis,.hero-ring{display:none}.hero{min-height:auto;padding-bottom:56px}}
+
+/* 공지 HTML 본문 */
+.m-box .body.html{white-space:normal;line-height:1.75;word-break:break-word}
+.body.html>*+*{margin-top:.8em}
+.body.html h1,.body.html h2,.body.html h3,.body.html h4{color:var(--navy);line-height:1.35}
+.body.html ul,.body.html ol{padding-left:1.4em}
+.body.html ul{list-style:disc}.body.html ol{list-style:decimal}
+.body.html a{color:var(--navy);text-decoration:underline}
+.body.html img{max-width:100%;height:auto;border-radius:10px}
+.body.html table{border-collapse:collapse;width:100%;font-size:14px}
+.body.html th,.body.html td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+.body.html th{background:#f4f6fb}
+.body.html blockquote{border-left:3px solid var(--navy);padding-left:12px;color:#555}
+.body.html hr{border:0;border-top:1px solid var(--line)}

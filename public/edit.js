@@ -24,7 +24,7 @@
     flow: { name: '진행 단계', fields: [['title', '단계 이름'], ['desc', '설명']], new: () => ({ id: uid(), title: '', desc: '' }) },
     steps: { name: '절차', fields: [['title', '단계 이름'], ['desc', '설명']], new: () => ({ id: uid(), title: '', desc: '' }) },
     faqs: { name: '질문', fields: [['q', '질문'], ['a', '답변', 'textarea']], new: () => ({ id: uid(), q: '', a: '' }) },
-    notices: { name: '공지', fields: [['title', '제목'], ['date', '날짜', 'date'], ['pinned', '맨 위에 고정', 'check'], ['popup', '사이트 접속 시 팝업으로 띄우기', 'check'], ['body', '내용', 'textarea']], new: () => ({ id: uid(), title: '', date: today(), pinned: false, popup: false, body: '' }) },
+    notices: { name: '공지', fields: [['title', '제목'], ['date', '날짜', 'date'], ['pinned', '맨 위에 고정', 'check'], ['popup', '사이트 접속 시 팝업으로 띄우기', 'check'], ['format', '작성 방식', 'format'], ['body', '내용', 'notice']], new: () => ({ id: uid(), title: '', date: today(), pinned: false, popup: false, format: 'text', body: '' }) },
     reviews: { name: '후기', fields: [['name', '작성자 (예: 김OO 학부모님)'], ['source', '출처 (선택)'], ['body', '후기 내용', 'textarea']], new: () => ({ id: uid(), name: '', source: '', body: '' }) },
     'site.hours': { name: '운영 시간', fields: [['label', '구분 (예: 평일)'], ['value', '시간 (예: 15:00 - 22:00)']], new: () => ({ label: '', value: '' }) },
     gallery: { name: '사진', fields: [['caption', '사진 설명 (선택)']], new: null }
@@ -118,6 +118,13 @@
   function fieldHtml(name, label, type, value) {
     const id = 'f_' + name.replace(/\W/g, '_');
     const hint = type === 'title' ? '<small>줄바꿈 그대로 보여요. <code>**단어**</code>로 감싸면 강조색</small>' : '';
+    if (type === 'format') return `<div class="ed-fld"><label>${esc(label)}</label><div class="ed-seg">
+        <label><input type="radio" name="${name}" value="text" ${value !== 'html' ? 'checked' : ''}><span>✍️ 글쓰기</span></label>
+        <label><input type="radio" name="${name}" value="html" ${value === 'html' ? 'checked' : ''}><span>&lt;/&gt; HTML</span></label></div></div>`;
+    if (type === 'notice') return `<div class="ed-fld ed-notice"><label for="${id}">${esc(label)}</label><textarea id="${id}" name="${name}" rows="9">${esc(value)}</textarea>
+        <small class="ed-n-text">쓴 그대로(줄바꿈 포함) 보여요.</small>
+        <small class="ed-n-html">HTML 태그를 그대로 붙여넣으세요 (예: <code>&lt;b&gt;굵게&lt;/b&gt;</code>, <code>&lt;img src="https://..."&gt;</code>, 표·목록). 스크립트 등 위험한 코드는 자동으로 빠져요.</small>
+        <div class="ed-n-html ed-prev"><b>미리보기</b><div class="ed-prev-in body html"></div></div></div>`;
     if (type === 'check') return `<label class="ed-chk"><input type="checkbox" name="${name}" ${value ? 'checked' : ''}> ${esc(label)}</label>`;
     if (type === 'icon' || type === 'emoji') {
       const opts = (type === 'icon' ? Object.keys(IC).map(k => `<button type="button" class="ed-ico${value === k ? ' on' : ''}" data-v="${k}" title="${esc(IC[k][0])}"><svg viewBox="0 0 24 24">${IC[k][1]}</svg></button>`).join('') : '')
@@ -192,6 +199,20 @@
       readForm(f, L.fields, (n, v) => { item[n] = v; }); change();
     });
     if (isNew) $('#edModal [data-m="cancel"]').onclick = () => { getP(list).splice(i, 1); closeModal(); change(); };
+    if (list === 'notices') noticeMode($('#edModal form'));
+  }
+  // 공지: 글쓰기 / HTML 전환 + HTML 미리보기
+  function noticeMode(f) {
+    const sync = () => {
+      const html = (f.querySelector('input[name=format]:checked') || {}).value === 'html';
+      f.classList.toggle('is-html', html);
+      const ta = f.querySelector('.ed-notice textarea');
+      ta.style.fontFamily = html ? 'ui-monospace,Menlo,monospace' : ''; ta.style.fontSize = html ? '13.5px' : '';
+      if (html) f.querySelector('.ed-prev-in').innerHTML = FJ.cleanHtml(ta.value) || '<span style="color:#adb5bd">(비어 있음)</span>';
+    };
+    f.addEventListener('change', e => { if (e.target.name === 'format') sync(); });
+    f.addEventListener('input', e => { if (e.target.closest('.ed-notice')) sync(); });
+    sync();
   }
   function editForm(name) {
     if (name === 'timetable') return editTimetable();

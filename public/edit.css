@@ -163,3 +163,17 @@ span[data-e]:hover>.ed-pen{transform:translateY(-50%) scale(1.08)}
 @media(max-width:720px){#edBar .primary:disabled{background:#3a3f4a;color:rgba(255,255,255,.6)}}
 /* 아이폰에서 입력칸 누를 때 화면 확대 방지 */
 @media(max-width:720px){input,select,textarea{font-size:16px!important}}
+
+/* 공지: 글쓰기 / HTML */
+.ed-seg{display:inline-flex;background:#f1f3f5;border-radius:10px;padding:3px;gap:3px}
+.ed-seg label{cursor:pointer}
+.ed-seg input{position:absolute;opacity:0;pointer-events:none}
+.ed-seg span{display:block;padding:8px 16px;border-radius:8px;font-weight:700;font-size:14px;color:#495057}
+.ed-seg input:checked+span{background:#fff;color:var(--ed);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.ed-n-html{display:none}
+form.is-html .ed-n-html{display:block}
+form.is-html .ed-n-text{display:none}
+.ed-prev{margin-top:6px;border:1.5px dashed #dee2e6;border-radius:12px;padding:12px 14px}
+.ed-prev>b{display:block;font-size:12px;color:#868e96;margin-bottom:8px}
+.ed-prev-in{max-height:260px;overflow:auto;line-height:1.7}
+.ed-prev-in img{max-width:100%;height:auto}
