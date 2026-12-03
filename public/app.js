@@ -340,13 +340,14 @@
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(motion); } }, { passive: true });
 
   // 이스터에그: 柔 배지 / 푸터 로고 4번 연속 클릭 → 관리자
+  const SMALL = () => matchMedia('(max-width: 720px)').matches;   // 휴대폰 화면
   let eggN = 0, eggT = 0;
   document.addEventListener('click', e => {
     if (EDIT) return;
     const el = e.target.closest('.badge, .ft-logo'); if (!el) return;
     const now = Date.now(); eggN = now - eggT < 700 ? eggN + 1 : 1; eggT = now;
     el.classList.remove('egg'); void el.offsetWidth; el.classList.add('egg');
-    if (eggN >= 4) { eggN = 0; location.href = BASE + '/admin'; return; }
+    if (eggN >= 4 && !SMALL()) { eggN = 0; location.href = BASE + '/admin'; return; }   // 관리자 모드는 PC 화면에서만
     // 푸터 로고 한 번만 누르면 메인으로 (연속 클릭이면 이스터에그 대기)
     if (el.classList.contains('ft-logo') && eggN === 1) setTimeout(() => { if (eggN === 1 && Date.now() - eggT >= 600) location.pathname === BASE + '/' ? scrollTo({ top: 0, behavior: 'smooth' }) : (location.href = BASE + '/'); }, 650);
   });
@@ -430,7 +431,7 @@
   if (qid && findNotice(qid)) openModal(noticeHtml(findNotice(qid)));
 
   // 관리자 모드: 로그인한 적 있는 브라우저에서만 확인 (일반 방문자는 추가 요청 없음)
-  let wasAdmin = false; try { wasAdmin = localStorage.getItem('fj_admin') === '1'; } catch (_) {}
+  let wasAdmin = false; try { wasAdmin = !SMALL() && localStorage.getItem('fj_admin') === '1'; } catch (_) {}
   window.FJ = {
     get data() { return C; },
     setData(d) { C = d; },
