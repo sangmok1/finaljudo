@@ -364,8 +364,8 @@
         <input id="nvUrl" type="url" placeholder="https://blog.naver.com/아이디/글번호" autocomplete="off"></div>
       <div id="nvResult"></div>`;
     const f = modal(inner, '불러오기', form => { data ? commit(form) : fetchPost(form); return false; });
-    const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
     const thumb = u => '/api/admin/naver/thumb?u=' + encodeURIComponent(u);
+    const pText = b => `<p${b.align && b.align !== 'left' ? ` style="text-align:${b.align}"` : ''}>${b.html || esc(b.text || '')}</p>`;
 
     async function fetchPost(form) {
       const url = form.elements.nvUrl.value.trim();
@@ -381,9 +381,10 @@
       btn.disabled = false;
     }
     function renderPreview(res, j) {
-      const bodyPrev = (j.blocks || []).map(b => b.type === 'text'
-        ? `<p>${fmt(b.text)}</p>`
-        : `<img src="${thumb(b.src)}" alt="" loading="lazy">`).join('') || '<p class="ed-sub">내용이 없어요.</p>';
+      const raw = (j.blocks || []).map(b => b.type === 'text'
+        ? pText(b)
+        : `<p style="text-align:center"><img src="${thumb(b.src)}" alt="" loading="lazy"></p>`).join('');
+      const bodyPrev = (FJ.cleanHtml ? FJ.cleanHtml(raw) : raw) || '<p class="ed-sub">내용이 없어요.</p>';
       res.innerHTML = `<div class="ed-fld"><label>제목</label><input id="nvTitle" value="${esc(j.title)}"></div>
         <div class="ed-fld"><label>날짜</label><input id="nvDate" type="date" value="${esc(j.date)}"></div>
         <label class="ed-chk"><input type="checkbox" id="nvPin"> 공지 맨 위에 고정</label>
@@ -414,7 +415,7 @@
       }
       // 공지 본문 = 블로그 순서대로 (텍스트 + 사진)
       const bodyHtml = (data.blocks || []).map(b =>
-        b.type === 'text' ? `<p>${fmt(b.text)}</p>` : (map[b.src] ? `<img src="${map[b.src]}">` : '')
+        b.type === 'text' ? pText(b) : (map[b.src] ? `<p style="text-align:center"><img src="${map[b.src]}"></p>` : '')
       ).filter(Boolean).join('\n');
       C.notices = C.notices || [];
       C.notices.unshift({ id: uid(), title, date, pinned, popup: false, format: 'html', body: bodyHtml });

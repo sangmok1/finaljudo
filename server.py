@@ -129,6 +129,32 @@ def naver_get(url, binary=False, limit=12_000_000):
     return data if binary else data.decode("utf-8", "replace")
 
 
+def _naver_fs(m):
+    """<span class="... se-fs-fs19 ...">  → 글자 크기(px)를 인라인 style로 보존."""
+    tag = m.group(0)
+    fs = re.search(r"se-fs-fs(\d+)", tag)
+    if not fs:
+        return tag
+    px = "font-size:%spx" % fs.group(1)
+    if 'style="' in tag:
+        return re.sub(r'style="([^"]*)"',
+                      lambda s: 'style="%s"' % (px if not s.group(1).strip() else s.group(1).rstrip(";") + ";" + px),
+                      tag, count=1)
+    return tag[:-1] + ' style="%s">' % px
+
+
+def naver_inline(inner):
+    """문단 안의 서식(색·굵게·글자크기 등)은 살리고 네이버 고유 class/id만 정리."""
+    s = inner.replace("​", "")
+    s = re.sub(r"<span[^>]*>", _naver_fs, s)   # 글자 크기 보존 (class 지우기 전에)
+    s = re.sub(r'\s+id="[^"]*"', "", s)
+    s = re.sub(r'\s+class="[^"]*"', "", s)
+    s = re.sub(r'\s*style=""', "", s)
+    s = re.sub(r"<span\s*>(.*?)</span>", r"\1", s, flags=re.S)   # 빈 span 벗기기
+    s = re.sub(r"[ \t]{2,}", " ", s)
+    return s.strip()
+
+
 def naver_parse(blog_id, log_no):
     h = naver_get("https://blog.naver.com/PostView.naver?blogId=%s&logNo=%s" % (blog_id, log_no))
     mt = re.search(r'"og:title"\s+content="([^"]*)"', h) or re.search(r'property="og:title" content="([^"]*)"', h)
@@ -141,17 +167,20 @@ def naver_parse(blog_id, log_no):
     # 텍스트 문단과 이미지를 '나온 순서대로' 블록으로 뽑는다 (지도·해시태그는 제외)
     blocks, imgs, seen = [], [], set()
     pat = re.compile(
-        r'<p class="se-text-paragraph[^"]*"[^>]*>(.*?)</p>'
+        r'(<p class="se-text-paragraph[^>]*>)(.*?)</p>'
         r'|(?:data-lazy-src|src)="(https://(?:postfiles|blogfiles)\.pstatic\.net/[^"?]+)(?:\?[^"]*)?"',
         re.S)
     for m in pat.finditer(bh):
         if m.group(1) is not None:
-            t = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).replace("​", "").strip()
-            if not t or re.match(r"^(#[^\s#]+\s*)+$", t):   # 빈 줄·해시태그만 있는 줄 제외
+            ptag, inner = m.group(1), m.group(2)
+            plain = html.unescape(re.sub(r"<[^>]+>", "", inner)).replace("​", "").strip()
+            if not plain or re.match(r"^(#[^\s#]+\s*)+$", plain):   # 빈 줄·해시태그만 있는 줄 제외
                 continue
-            blocks.append({"type": "text", "text": t})
-        elif m.group(2):
-            u = m.group(2)
+            am = re.search(r"se-text-paragraph-align-(\w+)", ptag)
+            align = am.group(1) if am and am.group(1) in ("center", "right", "justify") else ""
+            blocks.append({"type": "text", "html": naver_inline(inner), "align": align, "text": plain})
+        elif m.group(3):
+            u = m.group(3)
             if u.endswith(".gif") or u in seen:   # 같은 이미지(src+lazy) 중복 제거
                 continue
             seen.add(u)
