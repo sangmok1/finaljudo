@@ -183,6 +183,16 @@ form.is-html .ed-n-text{display:none}
 #edBar .ed-visits{color:#cdd3dc;white-space:nowrap;font-weight:600;font-size:13px}
 #edBar .ed-visits b{color:#fff;font-weight:800}
 
+/* 관리자 바가 상단 메뉴를 가리지 않게: 헤더·본문을 바 높이만큼 아래로 */
+body.fj-admin{padding-top:52px}
+body.fj-admin #hd{top:52px}
+
+/* 네이버 글 공지 미리보기 (사진 포함) */
+.nv-preview{max-height:300px;overflow:auto;border:1.5px solid #e9ecef;border-radius:12px;padding:12px 14px;background:#fff;line-height:1.7}
+.nv-preview p{margin:0 0 8px}
+.nv-preview p:last-child{margin-bottom:0}
+.nv-preview img{max-width:100%;height:auto;border-radius:8px;margin:6px 0;display:block}
+
 /* 네이버 블로그 사진 고르기 */
 .nv-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
 .nv-img{position:relative;display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;cursor:pointer;border:2px solid transparent;background:#f1f3f5}

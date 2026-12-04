@@ -63,7 +63,7 @@
   // ---------- 상단 관리자 바 ----------
   function bar() {
     let el = $('#edBar');
-    if (!el) { el = document.createElement('div'); el.id = 'edBar'; document.body.prepend(el); }
+    if (!el) { el = document.createElement('div'); el.id = 'edBar'; document.body.prepend(el); document.body.classList.add('fj-admin'); }
     el.innerHTML = `<span class="ed-mode">🛠 관리자<span class="ed-long"> 모드</span></span>
       <span class="ed-status ${dirty ? 'warn' : ''}">${dirty ? '● 저장 안 된 변경사항 있음' : '✓ 모두 저장됨'}</span>
       ${status.visitsTotal != null ? `<span class="ed-visits" title="관리자에게만 보여요 — 방문자 화면에는 안 나와요">👀 오늘 <b>${status.visitsToday || 0}</b> · 누적 <b>${status.visitsTotal || 0}</b></span>` : ''}
@@ -359,11 +359,13 @@
   function naverImport() {
     let data = null;
     const inner = `<h3>📝 네이버 블로그 글 가져오기</h3>
-      <p class="ed-sub">네이버 블로그에 올린 <b>전체공개</b> 글의 주소를 붙여넣으면, 글 내용을 <b>공지</b>에 그대로 넣고 글 안의 사진을 골라 <b>갤러리</b>에 담아요. (네이버 아이디·비밀번호는 필요 없어요)</p>
+      <p class="ed-sub">네이버 블로그 <b>전체공개</b> 글 주소를 붙여넣으면, 글을 <b>사진까지 그대로</b> 공지에 올려요. 아래에서 고른 사진은 <b>갤러리에도</b> 담겨요. (네이버 아이디·비밀번호 필요 없음 · 해시태그·지도는 안 가져와요)</p>
       <div class="ed-fld"><label for="nvUrl">블로그 글 주소</label>
         <input id="nvUrl" type="url" placeholder="https://blog.naver.com/아이디/글번호" autocomplete="off"></div>
       <div id="nvResult"></div>`;
     const f = modal(inner, '불러오기', form => { data ? commit(form) : fetchPost(form); return false; });
+    const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    const thumb = u => '/api/admin/naver/thumb?u=' + encodeURIComponent(u);
 
     async function fetchPost(form) {
       const url = form.elements.nvUrl.value.trim();
@@ -374,41 +376,56 @@
         const r = await fetch('/api/admin/naver/import', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || '불러오지 못했어요');
-        data = j; renderPreview(res, j); btn.textContent = '공지에 추가 + 선택 사진 담기';
+        data = j; renderPreview(res, j); btn.textContent = '공지에 올리기';
       } catch (e) { res.innerHTML = ''; toast(e.message, true); }
       btn.disabled = false;
     }
     function renderPreview(res, j) {
+      const bodyPrev = (j.blocks || []).map(b => b.type === 'text'
+        ? `<p>${fmt(b.text)}</p>`
+        : `<img src="${thumb(b.src)}" alt="" loading="lazy">`).join('') || '<p class="ed-sub">내용이 없어요.</p>';
       res.innerHTML = `<div class="ed-fld"><label>제목</label><input id="nvTitle" value="${esc(j.title)}"></div>
         <div class="ed-fld"><label>날짜</label><input id="nvDate" type="date" value="${esc(j.date)}"></div>
         <label class="ed-chk"><input type="checkbox" id="nvPin"> 공지 맨 위에 고정</label>
-        <div class="ed-fld"><label>내용 <small>(가져온 글 · 필요하면 고치세요)</small></label><textarea id="nvBody" rows="8">${esc(j.body)}</textarea></div>
-        ${j.images.length ? `<div class="ed-fld"><label>사진 <small>(체크한 것만 갤러리에 담겨요 · ${j.images.length}장)</small> <button type="button" class="ed-add" id="nvAll" style="width:auto;margin:0 0 0 6px;padding:3px 10px">전체 선택/해제</button></label>
+        <div class="ed-fld"><label>공지 미리보기 <small>(블로그 글 그대로 · 사진 포함해서 올라가요)</small></label>
+          <div class="nv-preview body html">${bodyPrev}</div></div>
+        ${j.images.length ? `<div class="ed-fld"><label>갤러리에도 담을 사진 <small>(체크한 사진만 갤러리에 · ${j.images.length}장)</small> <button type="button" class="ed-add" id="nvAll" style="width:auto;margin:0 0 0 6px;padding:3px 10px">전체 선택/해제</button></label>
           <div class="nv-imgs">${j.images.map(u => `<label class="nv-img"><input type="checkbox" class="nv-pick" value="${esc(u)}" checked>
-            <img src="/api/admin/naver/thumb?u=${encodeURIComponent(u)}" alt="" loading="lazy"><span class="nv-chk">✓</span></label>`).join('')}</div></div>`
-          : '<p class="ed-sub">이 글에는 가져올 사진이 없어요.</p>'}`;
+            <img src="${thumb(u)}" alt="" loading="lazy"><span class="nv-chk">✓</span></label>`).join('')}</div></div>`
+          : ''}`;
       const all = $('#nvAll');
       if (all) all.onclick = () => { const ps = $$('.nv-pick', res); const on = ps.some(p => !p.checked); ps.forEach(p => p.checked = on); };
     }
     async function commit(form) {
       const title = ($('#nvTitle').value || data.title || '').trim() || '새 공지';
       const date = $('#nvDate').value || today();
-      const body = $('#nvBody').value;
       const pinned = $('#nvPin').checked;
-      const picks = $$('.nv-pick', form).filter(p => p.checked).map(p => p.value);
-      const btn = f.querySelector('.ed-actions .primary'); btn.disabled = true; btn.textContent = '담는 중…';
-      C.notices = C.notices || [];
-      C.notices.unshift({ id: uid(), title, date, pinned, popup: false, format: 'text', body });
-      let got = 0;
-      if (picks.length) {
+      const picks = new Set($$('.nv-pick', form).filter(p => p.checked).map(p => p.value));
+      const btn = f.querySelector('.ed-actions .primary'); btn.disabled = true; btn.textContent = '올리는 중…';
+      // 글 안 사진 전부 내려받기 (공지 본문에 넣을 용도)
+      const allSrcs = (data.blocks || []).filter(b => b.type === 'image').map(b => b.src);
+      const map = {};
+      if (allSrcs.length) {
         try {
-          const r = await fetch('/api/admin/naver/grab', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ srcs: picks }) });
-          const j = await r.json().catch(() => ({}));
-          if (r.ok && j.images) { C.gallery = C.gallery || []; j.images.forEach(im => { C.gallery.unshift({ id: uid(), src: im.url, caption: '' }); got++; }); }
+          const r = await fetch('/api/admin/naver/grab', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ srcs: allSrcs }) });
+          const jr = await r.json().catch(() => ({}));
+          if (r.ok && jr.images) jr.images.forEach(im => { map[im.src] = im.url; });
         } catch (_) {}
       }
+      // 공지 본문 = 블로그 순서대로 (텍스트 + 사진)
+      const bodyHtml = (data.blocks || []).map(b =>
+        b.type === 'text' ? `<p>${fmt(b.text)}</p>` : (map[b.src] ? `<img src="${map[b.src]}">` : '')
+      ).filter(Boolean).join('\n');
+      C.notices = C.notices || [];
+      C.notices.unshift({ id: uid(), title, date, pinned, popup: false, format: 'html', body: bodyHtml });
+      // 갤러리 = 체크한 사진만
+      let got = 0; C.gallery = C.gallery || [];
+      (data.blocks || []).forEach(b => {
+        if (b.type === 'image' && picks.has(b.src) && map[b.src]) { C.gallery.unshift({ id: uid(), src: map[b.src], caption: '' }); got++; }
+      });
+      const inNotice = Object.keys(map).length;
       closeModal(); change();
-      toast(`✅ 공지에 추가했어요${got ? ` · 사진 ${got}장을 갤러리에 담았어요` : ''} — 💾 전체 저장을 눌러주세요`);
+      toast(`✅ 공지에 올렸어요 (사진 ${inNotice}장 포함)${got ? ` · 그중 ${got}장 갤러리에도 담음` : ''} — 💾 전체 저장을 눌러주세요`);
     }
   }
 

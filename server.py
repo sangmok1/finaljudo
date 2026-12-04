@@ -138,24 +138,31 @@ def naver_parse(blog_id, log_no):
     if not mc:
         raise ApiError(400, "본문을 찾지 못했어요. '전체공개'로 열려 있는 글인지 확인해 주세요.")
     bh = mc.group(1)
-    lines = []
-    for m in re.finditer(r'<p class="se-text-paragraph[^"]*"[^>]*>(.*?)</p>', bh, re.S):
-        t = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).replace("​", "").rstrip()
-        if re.match(r"^\s*(#[^\s#]+\s*)+$", t):   # 해시태그만 있는 줄은 뺀다
-            continue
-        lines.append(t.strip())
-    body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
-    imgs, seen = [], set()
-    for u in re.findall(r'(?:data-lazy-src|src)="(https://(?:postfiles|blogfiles)\.pstatic\.net/[^"?]+)(?:\?[^"]*)?"', bh):
-        if u.endswith(".gif") or u in seen:
-            continue
-        seen.add(u)
-        imgs.append(u)
+    # 텍스트 문단과 이미지를 '나온 순서대로' 블록으로 뽑는다 (지도·해시태그는 제외)
+    blocks, imgs, seen = [], [], set()
+    pat = re.compile(
+        r'<p class="se-text-paragraph[^"]*"[^>]*>(.*?)</p>'
+        r'|(?:data-lazy-src|src)="(https://(?:postfiles|blogfiles)\.pstatic\.net/[^"?]+)(?:\?[^"]*)?"',
+        re.S)
+    for m in pat.finditer(bh):
+        if m.group(1) is not None:
+            t = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).replace("​", "").strip()
+            if not t or re.match(r"^(#[^\s#]+\s*)+$", t):   # 빈 줄·해시태그만 있는 줄 제외
+                continue
+            blocks.append({"type": "text", "text": t})
+        elif m.group(2):
+            u = m.group(2)
+            if u.endswith(".gif") or u in seen:   # 같은 이미지(src+lazy) 중복 제거
+                continue
+            seen.add(u)
+            blocks.append({"type": "image", "src": u})
+            imgs.append(u)
+    body = "\n".join(b["text"] for b in blocks if b["type"] == "text").strip()
     md = re.search(r'se_publishDate[^>]*>\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.', h)
     date = "%s-%02d-%02d" % (md.group(1), int(md.group(2)), int(md.group(3))) if md else time.strftime("%Y-%m-%d")
-    if not title and not body:
+    if not title and not blocks:
         raise ApiError(400, "글 내용을 읽지 못했어요. '전체공개' 글인지 확인해 주세요.")
-    return {"title": title, "date": date, "body": body, "images": imgs[:30]}
+    return {"title": title, "date": date, "body": body, "blocks": blocks[:120], "images": imgs[:40]}
 
 
 def naver_image(base, bytes_=False, width=966):
@@ -532,7 +539,7 @@ class Handler(BaseHTTPRequestHandler):
                 name = secrets.token_hex(12) + "." + ext
                 with open(os.path.join(UP_DIR, name), "wb") as f:
                     f.write(raw)
-                out.append({"url": "/uploads/" + name})
+                out.append({"src": base, "url": "/uploads/" + name})
             return self.json(200, {"images": out})
         if r == "content" and m == "GET":
             return self.json(200, content)
