@@ -198,7 +198,7 @@
       return title('상담 신청', '사이트 상담 폼으로 들어온 신청. 여기서 바뀌는 내용은 바로 저장됩니다.') + `
         <div class="filter">${[['new', `새 신청 ${newCount()}`], ['done', '연락 완료'], ['all', '전체']].map(f => `<button data-filter="${f[0]}" class="${inqFilter === f[0] ? 'on' : ''}">${f[1]}</button>`).join('')}
           <button data-act="inq-reload" title="새로고침">↻</button></div>
-        ${list.length ? list.map(x => `<div class="inq ${x.status}"><div class="top"><b>${esc(x.name)} · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></b><span class="meta">${dt(x.createdAt)}</span></div>
+        ${list.length ? list.map(x => `<div class="inq ${x.status}"><div class="top"><b>${esc(x.name)} · ${x.masked ? `<span class="masked" title="접수 7일 경과 — 개인정보 보호로 뒤 4자리만 보관됩니다">${esc(x.phone)} 🔒</span>` : `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>`}</b><span class="meta">${dt(x.createdAt)}</span></div>
           <div class="meta">${x.program ? '관심: ' + esc(x.program) : ''}${x.program && x.time ? ' · ' : ''}${x.time ? '연락 가능: ' + esc(x.time) : ''}</div>
           ${x.message ? `<div class="msg">${esc(x.message)}</div>` : ''}
           <div class="row" style="margin-top:8px">${x.status === 'new' ? `<button class="btn sm" data-act="inq-status" data-id="${x.id}" data-s="done">연락 완료로 표시</button>` : `<button class="btn line sm" data-act="inq-status" data-id="${x.id}" data-s="new">새 신청으로 되돌리기</button>`}

@@ -9,6 +9,21 @@
   const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const authed = () => get(K.auth, false) === true;
 
+  // 상담 번호: 접수 7일 지나면 뒤 4자리만 남기고 마스킹 (서버와 동일)
+  const MASK_DAYS = 7;
+  const maskPhone = p => {
+    const d = String(p || '').replace(/\D/g, '');
+    if (d.length <= 4) return p;
+    let hide = d.length - 4, i = 0;
+    return String(p).replace(/\d/g, c => i++ < hide ? '*' : c);
+  };
+  const maskOldInq = list => {
+    const cut = Date.now() - MASK_DAYS * 86400000; let ch = false;
+    list.forEach(x => { if (!x.masked && x.createdAt < cut && x.phone) { x.phone = maskPhone(x.phone); x.masked = true; ch = true; } });
+    if (ch) put(K.inq, list);
+    return list;
+  };
+
   // 저장해 둔 내용이 있으면 방문자 화면에도 그 내용으로 보여줌
   const saved = get(K.content, null);
   if (saved && window.__C__) window.__C__ = saved;
@@ -52,7 +67,7 @@
       if (!/^data:image\/(webp|jpeg|png);base64,/.test(String(b.data || ''))) return json(400, { error: 'jpg/png/webp 이미지만 올릴 수 있습니다' });
       return json(200, { url: b.data });   // 데모에선 사진을 주소 대신 그대로 저장
     }
-    if (r === 'inquiries') return json(200, get(K.inq, []));
+    if (r === 'inquiries') return json(200, maskOldInq(get(K.inq, [])));
     const m = r.match(/^inquiries\/([\w-]+)$/);
     if (m) {
       let list = get(K.inq, []);

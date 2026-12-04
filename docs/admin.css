@@ -127,3 +127,6 @@ button{cursor:pointer;border:0;background:none}
 .demo-pw{background:#fff4e6;color:#e8590c;border-radius:10px;padding:10px 12px;margin:-4px 0 14px;font-size:14px}
 /* 아이폰에서 입력칸 누를 때 화면 확대 방지 */
 @media(max-width:720px){input,select,textarea{font-size:16px!important}}
+
+/* 상담 번호 마스킹 표시 */
+.inq .masked{color:#868e96;font-weight:600}

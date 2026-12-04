@@ -65,6 +65,10 @@ NAVER_IMG_RE = re.compile(r"^https://(?:postfiles|blogfiles|mblogthumb-phinf)\.p
 BOT_RE = re.compile(r"bot|crawl|spider|slurp|facebookexternalhit|embed|preview|monitor|"
                     r"curl|wget|python-requests|headless|lighthouse|pingdom|uptime", re.I)
 VISIT_SALT = hashlib.sha256(("fj-visit-salt|" + PW).encode()).digest()
+try:
+    INQUIRY_MASK_DAYS = int(os.environ.get("INQUIRY_MASK_DAYS", "7"))   # 0 이면 끔
+except ValueError:
+    INQUIRY_MASK_DAYS = 7
 
 
 DEFAULT_SUB = {"introduction": "profile", "lesson": "program", "board": "notice"}
@@ -229,6 +233,38 @@ def visit_stats():
     return today, visits.get("total", 0)
 
 
+# ---------- 상담 개인정보 보호: 접수 N일 지난 전화번호는 뒤 4자리만 남기고 영구 마스킹 ----------
+def mask_phone(p):
+    digits = re.sub(r"\D", "", p or "")
+    if len(digits) <= 4:
+        return p
+    hide = len(digits) - 4
+    out, di = [], 0
+    for ch in p:
+        if ch.isdigit():
+            out.append("*" if di < hide else ch)
+            di += 1
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def mask_old_inquiries():
+    if INQUIRY_MASK_DAYS <= 0:
+        return 0
+    cutoff = time.time() * 1000 - INQUIRY_MASK_DAYS * 86_400_000
+    changed = 0
+    with LOCK:
+        for it in inquiries:
+            if not it.get("masked") and it.get("createdAt", 0) < cutoff and it.get("phone"):
+                it["phone"] = mask_phone(it["phone"])
+                it["masked"] = True
+                changed += 1
+        if changed:
+            write_json(F_INQ, inquiries)
+    return changed
+
+
 with open(os.path.join(ROOT, "default-content.json"), encoding="utf-8") as f:
     DEFAULT = json.load(f)
 content = read_json(F_CONTENT, None)
@@ -240,6 +276,7 @@ visits = read_json(F_VISITS, None)
 if not isinstance(visits, dict):
     visits = {"day": "", "today": 0, "total": 0, "ips": []}
 visits.setdefault("ips", [])
+mask_old_inquiries()   # 시작 시 7일 지난 번호 마스킹
 
 sessions = {}   # token -> 만료시각
 hits = {}       # key -> [시각...]  (요청 횟수 제한용)
@@ -583,6 +620,7 @@ class Handler(BaseHTTPRequestHandler):
         if r == "upload" and m == "POST":
             return self.upload()
         if r == "inquiries" and m == "GET":
+            mask_old_inquiries()
             return self.json(200, inquiries)
         if r.startswith("inquiries/"):
             iid = r[len("inquiries/"):]
