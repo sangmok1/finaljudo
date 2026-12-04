@@ -15,6 +15,7 @@
 """
 import base64
 import gzip
+import html
 import hashlib
 import hmac
 import json
@@ -26,6 +27,7 @@ import sys
 import threading
 import time
 import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -54,6 +56,15 @@ OBJ_KEYS = ("site", "coach", "timetable")
 UPLOAD_RE = re.compile(r"^[a-f0-9]{24}\.(webp|jpg|png)$")
 DATAURL_RE = re.compile(r"^data:image/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$")
 MAGIC = {"webp": (b"RIFF", 0), "jpeg": (b"\xff\xd8\xff", 0), "png": (b"\x89PNG", 0)}
+
+# 네이버 블로그 글 가져오기 / 방문자 카운트
+F_VISITS = os.path.join(DATA_DIR, "visits.json")
+NAVER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+NAVER_IMG_RE = re.compile(r"^https://(?:postfiles|blogfiles|mblogthumb-phinf)\.pstatic\.net/[\w./%\-]+$")
+BOT_RE = re.compile(r"bot|crawl|spider|slurp|facebookexternalhit|embed|preview|monitor|"
+                    r"curl|wget|python-requests|headless|lighthouse|pingdom|uptime", re.I)
+VISIT_SALT = hashlib.sha256(("fj-visit-salt|" + PW).encode()).digest()
 
 
 DEFAULT_SUB = {"introduction": "profile", "lesson": "program", "board": "notice"}
@@ -91,6 +102,97 @@ def write_json(path, data):
     os.replace(tmp, path)
 
 
+# ---------- 네이버 블로그 글 가져오기 ----------
+def naver_ids(url):
+    """붙여넣은 주소에서 블로그 아이디·글 번호만 뽑는다 (다른 주소는 못 가져감)."""
+    url = str(url or "").strip()
+    a, b = re.search(r"blogId=([A-Za-z0-9_\-]+)", url), re.search(r"logNo=(\d+)", url)
+    if a and b:
+        return a.group(1), b.group(1)
+    m = re.search(r"(?:^|//|\.)blog\.naver\.com/([A-Za-z0-9_\-]+)/(\d+)", url)
+    if m:
+        return m.group(1), m.group(2)
+    return None, None
+
+
+def naver_get(url, binary=False, limit=12_000_000):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": NAVER_UA, "Accept-Language": "ko",
+        "Referer": "https://blog.naver.com/"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = r.read(limit + 1)
+    except Exception:
+        raise ApiError(502, "네이버에서 글을 불러오지 못했어요 (주소·네트워크를 확인해 주세요)")
+    if len(data) > limit:
+        raise ApiError(400, "파일이 너무 큽니다")
+    return data if binary else data.decode("utf-8", "replace")
+
+
+def naver_parse(blog_id, log_no):
+    h = naver_get("https://blog.naver.com/PostView.naver?blogId=%s&logNo=%s" % (blog_id, log_no))
+    mt = re.search(r'"og:title"\s+content="([^"]*)"', h) or re.search(r'property="og:title" content="([^"]*)"', h)
+    title = html.unescape(mt.group(1)).strip() if mt else ""
+    mc = (re.search(r'<div class="se-main-container">(.*?)<div class="se_popularPosts', h, re.S)
+          or re.search(r'<div class="se-main-container">(.*)', h, re.S))
+    if not mc:
+        raise ApiError(400, "본문을 찾지 못했어요. '전체공개'로 열려 있는 글인지 확인해 주세요.")
+    bh = mc.group(1)
+    lines = []
+    for m in re.finditer(r'<p class="se-text-paragraph[^"]*"[^>]*>(.*?)</p>', bh, re.S):
+        t = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).replace("​", "").rstrip()
+        if re.match(r"^\s*(#[^\s#]+\s*)+$", t):   # 해시태그만 있는 줄은 뺀다
+            continue
+        lines.append(t.strip())
+    body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    imgs, seen = [], set()
+    for u in re.findall(r'(?:data-lazy-src|src)="(https://(?:postfiles|blogfiles)\.pstatic\.net/[^"?]+)(?:\?[^"]*)?"', bh):
+        if u.endswith(".gif") or u in seen:
+            continue
+        seen.add(u)
+        imgs.append(u)
+    md = re.search(r'se_publishDate[^>]*>\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.', h)
+    date = "%s-%02d-%02d" % (md.group(1), int(md.group(2)), int(md.group(3))) if md else time.strftime("%Y-%m-%d")
+    if not title and not body:
+        raise ApiError(400, "글 내용을 읽지 못했어요. '전체공개' 글인지 확인해 주세요.")
+    return {"title": title, "date": date, "body": body, "images": imgs[:30]}
+
+
+def naver_image(base, bytes_=False, width=966):
+    # 네이버는 정해진 폭만 허용: 원본은 postfiles w966, 썸네일은 mblogthumb w420
+    if not NAVER_IMG_RE.match(str(base or "")):
+        raise ApiError(400, "네이버 블로그 이미지 주소만 받습니다")
+    url = base
+    if width <= 500:
+        url = re.sub(r"//(?:postfiles|blogfiles)\.pstatic\.net", "//mblogthumb-phinf.pstatic.net", url)
+    return naver_get(url + "?type=w%d" % width, binary=bytes_, limit=9_000_000)
+
+
+# ---------- 방문자 카운트 ----------
+def record_visit(ip, ua):
+    if BOT_RE.search(ua or ""):
+        return
+    day = time.strftime("%Y-%m-%d")
+    hh = hashlib.sha256(VISIT_SALT + (ip or "").encode()).hexdigest()[:16]
+    with LOCK:
+        if visits.get("day") != day:
+            visits["day"], visits["today"], visits["ips"] = day, 0, []
+        if hh in visits["ips"]:
+            return
+        visits["ips"].append(hh)
+        if len(visits["ips"]) > 100000:
+            visits["ips"] = visits["ips"][-50000:]
+        visits["today"] += 1
+        visits["total"] = visits.get("total", 0) + 1
+        write_json(F_VISITS, visits)
+
+
+def visit_stats():
+    day = time.strftime("%Y-%m-%d")
+    today = visits.get("today", 0) if visits.get("day") == day else 0
+    return today, visits.get("total", 0)
+
+
 with open(os.path.join(ROOT, "default-content.json"), encoding="utf-8") as f:
     DEFAULT = json.load(f)
 content = read_json(F_CONTENT, None)
@@ -98,6 +200,10 @@ if not isinstance(content, dict):
     content = json.loads(json.dumps(DEFAULT))
     write_json(F_CONTENT, content)
 inquiries = read_json(F_INQ, [])
+visits = read_json(F_VISITS, None)
+if not isinstance(visits, dict):
+    visits = {"day": "", "today": 0, "total": 0, "ips": []}
+visits.setdefault("ips", [])
 
 sessions = {}   # token -> 만료시각
 hits = {}       # key -> [시각...]  (요청 횟수 제한용)
@@ -331,6 +437,8 @@ class Handler(BaseHTTPRequestHandler):
         raise ApiError(405, "허용되지 않는 요청")
 
     def send_index(self, route):
+        if self.command == "GET" and not self.is_admin():
+            record_visit(self.client_ip(), self.headers.get("User-Agent", ""))
         with LOCK:
             if route not in index_cache:
                 build_index(route)
@@ -390,8 +498,42 @@ class Handler(BaseHTTPRequestHandler):
             sessions.pop(self.token(), None)
             return self.json(200, {"ok": True}, extra={"Set-Cookie": self.cookie("", 0)})
         if r == "status" and m == "GET":
+            today, total = visit_stats()
             return self.json(200, {"live": os.environ.get("SITE_MODE") == "live",
-                                   "newInquiries": sum(1 for x in inquiries if x.get("status") == "new")})
+                                   "newInquiries": sum(1 for x in inquiries if x.get("status") == "new"),
+                                   "visitsToday": today, "visitsTotal": total})
+        if r == "naver/import" and m == "POST":
+            bid, lno = naver_ids(self.body_json(2000).get("url"))
+            if not bid:
+                raise ApiError(400, "네이버 블로그 글 주소를 넣어주세요 (예: https://blog.naver.com/아이디/글번호)")
+            return self.json(200, naver_parse(bid, lno))
+        if r == "naver/thumb" and m == "GET":
+            base = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("u", [""])[0]
+            raw = naver_image(base, bytes_=True, width=420)
+            return self.send_bytes(200, raw, "image/jpeg", cache="private, max-age=600")
+        if r == "naver/grab" and m == "POST":
+            srcs = self.body_json(20000).get("srcs") or []
+            out = []
+            for base in srcs[:30]:
+                try:
+                    raw = naver_image(base, bytes_=True, width=966)
+                except ApiError:
+                    continue
+                if raw[:3] == b"\xff\xd8\xff":
+                    ext = "jpg"
+                elif raw[:4] == b"\x89PNG":
+                    ext = "png"
+                elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+                    ext = "webp"
+                else:
+                    continue
+                if len(raw) > 8_000_000:
+                    continue
+                name = secrets.token_hex(12) + "." + ext
+                with open(os.path.join(UP_DIR, name), "wb") as f:
+                    f.write(raw)
+                out.append({"url": "/uploads/" + name})
+            return self.json(200, {"images": out})
         if r == "content" and m == "GET":
             return self.json(200, content)
         if r == "content" and m == "PUT":

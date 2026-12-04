@@ -178,3 +178,17 @@ form.is-html .ed-n-text{display:none}
 .ed-prev-in{max-height:260px;overflow:auto;line-height:1.7}
 .ed-prev-in img{max-width:100%;height:auto}
 .ed-prev-in{max-height:min(60vh,560px)}
+
+/* 관리자 바 방문자 수 */
+#edBar .ed-visits{color:#cdd3dc;white-space:nowrap;font-weight:600;font-size:13px}
+#edBar .ed-visits b{color:#fff;font-weight:800}
+
+/* 네이버 블로그 사진 고르기 */
+.nv-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+.nv-img{position:relative;display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;cursor:pointer;border:2px solid transparent;background:#f1f3f5}
+.nv-img img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .15s}
+.nv-img input{position:absolute;opacity:0;width:0;height:0}
+.nv-img .nv-chk{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:999px;background:rgba(255,255,255,.85);color:transparent;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.nv-img input:checked~.nv-chk{background:var(--ed);color:#fff}
+.nv-img:has(input:checked){border-color:var(--ed)}
+.nv-img:not(:has(input:checked)) img{opacity:.45}

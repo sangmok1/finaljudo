@@ -61,6 +61,7 @@
       put(K.inq, list); return json(200, { ok: true });
     }
     if (r === 'cleanup') return json(200, { removed: 0 });
+    if (r.startsWith('naver/')) return json(400, { error: '블로그 글 가져오기는 실제 서버(관리자 PC)에서만 돼요. 테스트 사이트에서는 쓸 수 없어요.' });
     return json(404, { error: '없는 주소' });
   }
 

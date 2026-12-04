@@ -273,6 +273,15 @@
     $('#nav').innerHTML = visMenu().map(m => `<div class="nv${m === TOP ? ' on' : ''}${EDIT && m.hide ? ' ed-hidden' : ''}"><a href="${hrefTop(m)}">${esc(m.label)}</a>
       ${visSub(m).length ? `<div class="dd">${visSub(m).map(s => `<a href="${href(m, s)}" class="${s === SUB ? 'on' : ''}${EDIT && s[2] ? ' ed-hidden' : ''}">${esc(s[1])}</a>`).join('')}</div>` : ''}</div>`).join('')
       + (EDIT ? '<div class="nv ed-menu-btn"><button type="button" data-menu-edit>✏️ 메뉴 수정</button></div>' : '');
+    const snsEl = $('#hdSocial');
+    if (snsEl) {
+      const SNS = {
+        blog: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#03C75A"/><text x="12" y="15.6" text-anchor="middle" font-family="Pretendard,system-ui,sans-serif" font-size="7.6" font-weight="800" fill="#fff">blog</text></svg>',
+        instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igg" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="url(#igg)"/><rect x="5.6" y="5.6" width="12.8" height="12.8" rx="4" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="3.05" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.6" cy="7.4" r="1.05" fill="#fff"/></svg>'
+      };
+      const sns = [['blog', '네이버 블로그', url(S.blog)], ['instagram', '인스타그램', url(S.instagram)]].filter(x => x[2]);
+      snsEl.innerHTML = sns.map(x => `<a class="sns sns-${x[0]}" href="${esc(x[2])}" ${ext} aria-label="${x[1]}" title="${x[1]}">${SNS[x[0]]}</a>`).join('');
+    }
     $('#drawerNav').innerHTML = `<a class="dt" href="${BASE}/">홈</a>` + visMenu().map(m => `<div class="dg"><a class="dt${m === TOP ? ' on' : ''}" href="${hrefTop(m)}">${esc(m.label)}</a>
       ${visSub(m).length ? `<div class="ds">${visSub(m).map(s => `<a href="${href(m, s)}" class="${s === SUB ? 'on' : ''}">${esc(s[1])}</a>`).join('')}</div>` : ''}</div>`).join('');
     $('#drawerLinks').innerHTML = [[url(S.instagram), '인스타그램'], [url(S.blog), '블로그'], [telOf(S.phone) && 'tel:' + telOf(S.phone), '전화하기']]
