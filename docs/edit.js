@@ -9,6 +9,7 @@
   const IC = window.ICONS || {};
   const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
   const DRAFT = 'fj_draft';
+  const PREVIEW = 'fj_preview';
   const EMOJIS = ['🥋', '🥇', '🏆', '🏅', '💪', '🔥', '⭐', '✨', '👊', '🙇', '🧒', '👨‍👩‍👧', '🧑‍🎓', '🛡️', '🎯', '⏰', '📍', '📞', '💬', '❤️', '🤝', '🧘', '🏃', '⚡', '🌱', '📅', '✅', '👍', '😊', '柔'];
   let C, dirty = false, preview = false, status = { live: false, newInquiries: 0 };
 
@@ -459,7 +460,7 @@
       const a = tb.dataset.tb;
       if (a === 'save') return save();
       if (a === 'naver') return naverImport();
-      if (a === 'preview') { preview = !preview; FJ.setEdit(!preview); document.body.classList.toggle('ed-preview', preview); FJ.render(); return bar(); }
+      if (a === 'preview') { preview = !preview; try { sessionStorage.setItem(PREVIEW, preview ? '1' : ''); } catch (_) {} FJ.setEdit(!preview); document.body.classList.toggle('ed-preview', preview); FJ.render(); return bar(); }
       if (a === 'info') return editForm('info');
       if (a === 'menu') return editMenu();
       if (a === 'help') return help();
@@ -546,7 +547,8 @@
       C = draft || fresh; dirty = !!draft;
       ['values', 'programs', 'notices', 'gallery', 'reviews', 'flow', 'steps', 'faqs'].forEach(k => { if (!Array.isArray(C[k])) C[k] = []; });
       C.site = C.site || {}; C.coach = C.coach || {};
-      FJ.setData(C); FJ.setEdit(true);
+      try { preview = sessionStorage.getItem(PREVIEW) === '1'; } catch (_) {}
+      FJ.setData(C); FJ.setEdit(!preview); document.body.classList.toggle('ed-preview', preview);
       try { status = await (await fetch('/api/admin/status', { credentials: 'same-origin' })).json(); } catch (_) {}
       bar(); FJ.render();
       let seen = null; try { seen = localStorage.getItem('fj_help'); localStorage.setItem('fj_help', '1'); } catch (_) {}
