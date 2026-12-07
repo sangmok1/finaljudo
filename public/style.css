@@ -4,7 +4,8 @@
   --t1:#e8eefc;--t1i:#1d3274;--t2:#fdeceb;--t2i:#9b261f;--t3:#e9f6ef;--t3i:#1f6b43;--t4:#fff4e0;--t4i:#8a5a00;--t5:#f1ecfb;--t5i:#5a3a9a;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%;overflow-x:clip}
+body{overflow-x:clip}
 body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
