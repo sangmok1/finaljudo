@@ -178,11 +178,14 @@ def naver_parse(blog_id, log_no):
         if m.group(1) is not None:
             ptag, inner = m.group(1), m.group(2)
             plain = html.unescape(re.sub(r"<[^>]+>", "", inner)).replace("​", "").strip()
-            if not plain or re.match(r"^(#[^\s#]+\s*)+$", plain):   # 빈 줄·해시태그만 있는 줄 제외
+            if re.match(r"^(#[^\s#]+\s*)+$", plain):   # 해시태그만 있는 줄은 제외
                 continue
             am = re.search(r"se-text-paragraph-align-(\w+)", ptag)
             align = am.group(1) if am and am.group(1) in ("center", "right", "justify") else ""
-            blocks.append({"type": "text", "html": naver_inline(inner), "align": align, "text": plain})
+            if plain:
+                blocks.append({"type": "text", "html": naver_inline(inner), "align": align, "text": plain})
+            else:   # 빈 문단 = 블로그의 빈 줄 간격 → 보존
+                blocks.append({"type": "text", "html": "", "align": align, "text": "", "blank": True})
         elif m.group(3):
             u = m.group(3)
             if u.endswith(".gif") or u in seen:   # 같은 이미지(src+lazy) 중복 제거
@@ -190,6 +193,10 @@ def naver_parse(blog_id, log_no):
             seen.add(u)
             blocks.append({"type": "image", "src": u})
             imgs.append(u)
+    while blocks and blocks[0].get("blank"):   # 맨 앞/뒤 빈 줄 제거
+        blocks.pop(0)
+    while blocks and blocks[-1].get("blank"):
+        blocks.pop()
     body = "\n".join(b["text"] for b in blocks if b["type"] == "text").strip()
     md = re.search(r'se_publishDate[^>]*>\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.', h)
     date = "%s-%02d-%02d" % (md.group(1), int(md.group(2)), int(md.group(3))) if md else time.strftime("%Y-%m-%d")

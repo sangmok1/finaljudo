@@ -365,7 +365,9 @@
       <div id="nvResult"></div>`;
     const f = modal(inner, '불러오기', form => { data ? commit(form) : fetchPost(form); return false; });
     const thumb = u => '/api/admin/naver/thumb?u=' + encodeURIComponent(u);
-    const pText = b => `<p${b.align && b.align !== 'left' ? ` style="text-align:${b.align}"` : ''}>${b.html || esc(b.text || '')}</p>`;
+    const pText = b => (!b.html && !(b.text || '').trim())
+      ? '<p><br></p>'
+      : `<p${b.align && b.align !== 'left' ? ` style="text-align:${b.align}"` : ''}>${b.html || esc(b.text || '')}</p>`;
 
     async function fetchPost(form) {
       const url = form.elements.nvUrl.value.trim();
