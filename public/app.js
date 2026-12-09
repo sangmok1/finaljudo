@@ -112,13 +112,37 @@
       <div class="prog-b">${p.target ? `<span class="tag">${esc(p.target)}</span>` : ''}<h3>${esc(p.title)}</h3><p>${rich(p.desc)}</p></div></a>`;
   }).join('')}</div>`;
   const galDrop = () => EDIT ? `<div class="ed-drop" data-drop="gallery">📷 사진을 여기로 끌어다 놓거나 클릭하세요 <small>여러 장 한 번에 가능 · 아무 크기나 OK (자동으로 줄여서 저장, 목록에선 정사각형으로 보여요)</small></div>` : '';
-  const galGrid = (list, step) => `<div class="gal">${list.map((x, i) => `<button class="g-item reveal${step && i >= step && !EDIT ? ' hide' : ''}" data-gi="${GAL.indexOf(x)}"${LI('gallery', C.gallery.indexOf(x))} aria-label="${esc(x.caption || '사진 크게 보기')}"><img src="${esc(x.src)}" alt="${esc(x.caption)}" loading="lazy" decoding="async"></button>`).join('')}</div>`;
+  const galGrid = list => `<div class="gal">${list.map(x => `<button class="g-item reveal" data-gi="${GAL.indexOf(x)}"${LI('gallery', C.gallery.indexOf(x))} aria-label="${esc(x.caption || '사진 크게 보기')}"><img src="${esc(x.src)}" alt="${esc(x.caption)}" loading="lazy" decoding="async"></button>`).join('')}</div>`;
   const instaCta = () => url(S.instagram) ? `<div class="insta-cta reveal"><p>${X('instaText', '훈련 모습과 소식은 인스타그램에서 더 볼 수 있어요')}</p><a class="btn sm" href="${esc(url(S.instagram))}" ${ext}>${X('instaBtn', '인스타그램 바로가기')} ↗</a></div>` : '';
   const sortedNotices = () => (C.notices || []).slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.date).localeCompare(String(a.date)));
-  const noticeRows = (list, step) => `<div class="notice-list reveal">${list.map((x, i) => `<a class="n-item" href="${L.notice}?id=${encodeURIComponent(x.id)}" data-nid="${esc(x.id)}"${LI('notices', C.notices.indexOf(x))} ${step && i >= step && !EDIT ? 'hidden' : ''}>${x.pinned ? '<span class="pin">공지</span>' : ''}<span class="t">${esc(x.title)}</span><time>${esc(fmtDate(x.date))}</time></a>`).join('')}</div>`;
+  const noticeRows = list => `<div class="notice-list reveal">${list.map(x => `<a class="n-item" href="${L.notice}?id=${encodeURIComponent(x.id)}" data-nid="${esc(x.id)}"${LI('notices', C.notices.indexOf(x))}>${x.pinned ? '<span class="pin">공지</span>' : ''}<span class="t">${esc(x.title)}</span><time>${esc(fmtDate(x.date))}</time></a>`).join('')}</div>`;
   const hours = () => (S.hours || []).filter(h => h.label || h.value);
   const hoursList = () => `<ul class="hours">${(S.hours || []).map((h, i) => (h.label || h.value) ? `<li${LI('site.hours', i)}><span>${esc(h.label)}</span><b>${esc(h.value)}</b></li>` : '').join('')}</ul>${ADD('site.hours', '운영 시간')}`;
   const more = (to, k, label) => `<div class="center"><a class="btn ghost sm" href="${to}">${X(k, label)} →</a></div>`;
+
+  // ---------- 페이지네이션 (공지·갤러리) ----------
+  const curPage = () => Math.max(1, parseInt(new URLSearchParams(location.search).get('page'), 10) || 1);
+  // total: 전체 개수, per: 페이지당 개수, base: 해당 목록 페이지 경로 → 숫자 페이지 링크 묶음
+  function pager(total, per, base) {
+    if (EDIT) return '';   // 관리자 모드에선 전부 보여주므로 페이지 번호 숨김
+    const pages = Math.ceil(total / per);
+    if (pages <= 1) return '';
+    const cur = Math.min(curPage(), pages);
+    const link = (p, label, cls, dis) => dis
+      ? `<span class="pg ${cls} off">${label}</span>`
+      : `<a class="pg ${cls}${p === cur ? ' on' : ''}" href="${base}?page=${p}"${p === cur ? ' aria-current="page"' : ''}>${label}</a>`;
+    const win = 2;   // 현재 페이지 양옆으로 보일 번호 수
+    let lo = Math.max(1, cur - win), hi = Math.min(pages, cur + win);
+    if (cur <= win + 1) hi = Math.min(pages, win * 2 + 2);
+    if (cur >= pages - win) lo = Math.max(1, pages - win * 2 - 1);
+    let nums = '';
+    if (lo > 1) { nums += link(1, '1', 'num'); if (lo > 2) nums += '<span class="pg gap">…</span>'; }
+    for (let p = lo; p <= hi; p++) nums += link(p, p, 'num');
+    if (hi < pages) { if (hi < pages - 1) nums += '<span class="pg gap">…</span>'; nums += link(pages, pages, 'num'); }
+    return `<nav class="pager" aria-label="페이지 이동">${link(cur - 1, '‹ 이전', 'prev', cur === 1)}<span class="pg-nums">${nums}</span>${link(cur + 1, '다음 ›', 'next', cur === pages)}</nav>`;
+  }
+  // 목록을 현재 페이지에 맞게 자르기 (관리자 모드에선 전부 보여줌)
+  const paged = (list, per) => { if (EDIT) return list; const cur = Math.min(curPage(), Math.max(1, Math.ceil(list.length / per))); return list.slice((cur - 1) * per, cur * per); };
 
   // 시간표 (시작 시간이 이른 순으로 정렬)
   const startMin = t => { const m = String(t || '').match(/(\d{1,2})\s*[:시]\s*(\d{2})?/); return m ? +m[1] * 60 + +(m[2] || 0) : 9999; };
@@ -239,15 +263,16 @@
           <div class="faq">${(C.faqs || []).map((f, i) => `<details class="reveal"${LI('faqs', i)}${EDIT ? ' open' : ''}><summary>${esc(f.q)}</summary><p>${rich(f.a)}</p></details>`).join('')}</div>${ADD('faqs', '질문')}</div></section>` : ''}`;
     },
     'board/notice'() {
-      const n = sortedNotices();
+      const n = sortedNotices(), per = 10;
       return `<section class="sec"><div class="wrap">${head('notice', 'Notice', '도장 **공지사항**')}
-        ${n.length ? noticeRows(n, 10) + (n.length > 10 && !EDIT ? '<button class="btn ghost sm n-more" id="nMore">공지 더 보기</button>' : '') : empty('등록된 공지사항이 없습니다.')}
+        ${n.length ? noticeRows(paged(n, per)) + pager(n.length, per, L.notice) : empty('등록된 공지사항이 없습니다.')}
         ${ADD('notices', '공지')}
       </div></section>`;
     },
     'board/gallery'() {
+      const per = 24;
       return `<section class="sec"><div class="wrap">${head('gallery', 'Gallery', '도장의 **순간들**')}${galDrop()}
-        ${GAL.length ? galGrid(GAL, 20) + (GAL.length > 20 && !EDIT ? '<div class="center"><button class="btn ghost sm" id="galMore">사진 더 보기</button></div>' : '') : empty('사진을 준비하고 있습니다.')}
+        ${GAL.length ? galGrid(paged(GAL, per)) + pager(GAL.length, per, L.gallery) : empty('사진을 준비하고 있습니다.')}
         ${instaCta()}
       </div></section>`;
     }
@@ -433,8 +458,6 @@
     const t = e.target.closest('.tt-tabs button'); if (t) return showDay(t.dataset.day);
     const h = e.target.closest('[data-hide-today]');
     if (h) { try { localStorage.setItem('fj_pop_' + h.dataset.hideToday, new Date().toDateString()); } catch (_) {} return closeModal(); }
-    if (e.target.id === 'galMore') { $$('.g-item.hide').slice(0, 20).forEach(el => el.classList.remove('hide')); if (!$('.g-item.hide')) e.target.remove(); }
-    if (e.target.id === 'nMore') { $$('.n-item[hidden]').forEach(el => el.hidden = false); e.target.remove(); }
     if (e.target.id === 'copyAddr' && navigator.clipboard) navigator.clipboard.writeText(S.address).then(() => { e.target.textContent = '복사됨 ✓'; setTimeout(() => e.target.textContent = '주소 복사', 1500); });
   });
 

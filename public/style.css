@@ -187,6 +187,18 @@ body.menu-open .drawer-in{transform:none}
 .pin{font-size:12px;font-weight:800;color:#fff;background:var(--accent);border-radius:6px;padding:2px 8px;flex-shrink:0}
 .n-more{display:block;margin:26px auto 0}
 
+/* 페이지네이션 */
+.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;margin:40px auto 0}
+.pager .pg-nums{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.pager .pg{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--muted);font-weight:600;font-size:13px;letter-spacing:.01em;transition:border-color .2s,background .2s,color .2s}
+.pager .pg.num{padding:0}
+.pager a.pg:hover{border-color:var(--navy);color:var(--navy)}
+.pager .pg.on{background:var(--navy);border-color:var(--navy);color:#fff;cursor:default}
+.pager .pg.prev,.pager .pg.next{font-weight:500}
+.pager .pg.off{color:var(--muted);opacity:.4;cursor:default}
+.pager .pg.gap{border:0;background:none;min-width:18px;padding:0;color:var(--muted);pointer-events:none}
+@media(max-width:480px){.pager .pg{min-width:30px;height:30px;font-size:12.5px}.pager .prev,.pager .next{padding:0 8px}}
+
 /* reviews */
 .rv{text-align:left;padding:34px 30px}
 .rv::before{content:"“";display:block;font:700 56px/0.6 Georgia,serif;color:var(--navy);opacity:.25;margin-bottom:14px}
